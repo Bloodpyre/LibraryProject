@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover, pagination_nav with context %}
+
+{% block title %}Каталог книг{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> Информационно-поисковый сервис</span>
+        <h1 class="hero-title">Нужная книга — <span>уже ждёт</span> вас на полке.</h1>
+        <p class="hero-lead">
+          Ищите по названию, автору или жанру, бронируйте экземпляр онлайн
+          и следите за своей очередью в личном кабинете.
+        </p>
+
+        <form class="hero-search" action="{{ url_for('main.search') }}" method="get" role="search">
+          <i class="bi bi-search hero-search-icon" aria-hidden="true"></i>
+          <label class="visually-hidden" for="hero-q">Что ищем?</label>
+          <input id="hero-q" name="q" type="search" class="form-control"
+                 placeholder="Название, автор или жанр…" autocomplete="off">
+          <button class="btn btn-accent" type="submit">
+            <span class="d-none d-sm-inline">Найти книгу</span><span class="d-sm-none">Найти</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </form>
+
+        <div class="hero-facts">
+          <div><strong>{{ summary.books_total }}</strong><span>книг в каталоге</span></div>
+          <div><strong>{{ summary.available_total }}</strong><span>свободных экземпляров</span></div>
+          <div><strong>{{ summary.genres_total }}</strong><span>жанров</span></div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-glow"></div>
+          {% if featured_books %}
+            {% for featured in featured_books %}
+              <a href="{{ url_for('main.book_detail', book_id=featured.id) }}"
+                 class="hero-book hero-book-{{ loop.index }}" tabindex="-1">
+                {{ cover(featured, 'hero-cover', eager=true) }}
+              </a>
+            {% endfor %}
+          {% else %}
+            <div class="hero-empty-art">
+              <i class="bi bi-book-half"></i>
+              <span>Каталог наполняется книгами</span>
+            </div>
+          {% endif %}
+          <div class="hero-badge">
+            <span class="hero-badge-icon"><i class="bi bi-bookmark-check"></i></span>
+            <div>
+              <strong>Онлайн-бронь</strong>
+              <small>займите книгу за пару кликов</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section genre-section">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Выбирайте по настроению</span>
+        <h2>Жанры каталога</h2>
+      </div>
+      <a class="link-arrow" href="{{ url_for('main.search') }}">Весь каталог <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="genre-cloud">
+      {% for item in genres %}
+        <a class="genre-chip" href="{{ url_for('main.search', genre=item) }}">{{ item }}</a>
+      {% else %}
+        <span class="text-muted">Жанры появятся после загрузки книг.</span>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section catalog-section">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Каталог</span>
+        <h2>Новые поступления</h2>
+      </div>
+      <a class="link-arrow" href="{{ url_for('main.search', sort='new') }}">Смотреть все <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+
+    {% if books %}
+      <div class="row g-4">
+        {% for book in books %}
+          <div class="col-sm-6 col-lg-3">
+            {% include "_book_card.html" %}
+          </div>
+        {% endfor %}
+      </div>
+      {{ pagination_nav(pagination, 'main.index', {}) }}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-book" aria-hidden="true"></i></div>
+        <h3>Каталог пока пуст</h3>
+        <p>Загрузите книги из Open Library командой <code>python parser.py</code> или добавьте первые издания в админ-панели.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="steps-section">
+  <div class="container">
+    <div class="row align-items-end g-4 steps-heading">
+      <div class="col-lg-7">
+        <span class="eyebrow">Всё просто</span>
+        <h2>От поиска до книги — три шага</h2>
+      </div>
+      <div class="col-lg-5">
+        <p class="steps-lead">
+          Сервис сам следит за фондом: когда освободится экземпляр, бронь
+          автоматически перейдёт к первому читателю в очереди.
+        </p>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="step-card">
+          <span class="step-number" aria-hidden="true">01</span>
+          <span class="step-icon"><i class="bi bi-search" aria-hidden="true"></i></span>
+          <h3>Найдите книгу</h3>
+          <p>Введите автора, название или жанр — поиск проверит все три поля и покажет, сколько экземпляров свободно.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="step-card">
+          <span class="step-number" aria-hidden="true">02</span>
+          <span class="step-icon"><i class="bi bi-bookmark-plus" aria-hidden="true"></i></span>
+          <h3>Забронируйте онлайн</h3>
+          <p>Если книга в наличии, экземпляр закрепится за вами. Если все заняты — вы займёте место в очереди.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="step-card">
+          <span class="step-number" aria-hidden="true">03</span>
+          <span class="step-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+          <h3>Следите в кабинете</h3>
+          <p>В личном кабинете видны срок возврата, позиция в очереди и история заявок. Возврат — одна кнопка.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

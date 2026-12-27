@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field_errors %}
+
+{% block title %}{{ 'Добавить книгу' if mode == 'add' else 'Редактировать книгу' }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-admin">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Каталог</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.books') }}">Управление фондом</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ 'Новая книга' if mode == 'add' else 'Редактирование' }}</li>
+      </ol>
+    </nav>
+    <span class="eyebrow"><i class="bi bi-journal-plus" aria-hidden="true"></i> Карточка фонда</span>
+    <h1>{{ 'Новая книга' if mode == 'add' else 'Редактирование книги' }}</h1>
+    <p>{% if mode == 'add' %}Заполните сведения об издании — оно сразу появится в каталоге.{% else %}Обновите сведения об издании. Количество свободных экземпляров пересчитается автоматически.{% endif %}</p>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="form-card">
+            <h2 class="form-card-title"><i class="bi bi-info-circle" aria-hidden="true"></i> Основные сведения</h2>
+            <div class="row g-3">
+              <div class="col-12">
+                {{ form.title.label(class="form-label") }}
+                {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""),
+                              placeholder="Например, «Мастер и Маргарита»", autofocus=true) }}
+                {{ field_errors(form.title) }}
+              </div>
+              <div class="col-md-6">
+                {{ form.author.label(class="form-label") }}
+                {{ form.author(class="form-control" + (" is-invalid" if form.author.errors else ""),
+                               placeholder="Имя автора", autocomplete="off") }}
+                {{ field_errors(form.author) }}
+              </div>
+              <div class="col-md-6">
+                {{ form.genre.label(class="form-label") }}
+                {{ form.genre(class="form-control" + (" is-invalid" if form.genre.errors else ""),
+                              placeholder="Например, «Классика»", list="genreOptions", autocomplete="off") }}
+                <datalist id="genreOptions">
+                  {% for item in genres %}
+                    <option value="{{ item }}"></option>
+                  {% endfor %}
+                </datalist>
+                <div class="form-text">Можно выбрать существующий жанр или ввести новый.</div>
+                {{ field_errors(form.genre) }}
+              </div>
+              <div class="col-md-6">
+                {{ form.year.label(class="form-label") }}
+                {{ form.year(class="form-control" + (" is-invalid" if form.year.errors else ""),
+                             placeholder="Например, 1967", min=1) }}
+                {{ field_errors(form.year) }}
+              </div>
+              <div class="col-md-6">
+                {{ form.total_copies.label(class="form-label") }}
+                {{ form.total_copies(class="form-control" + (" is-invalid" if form.total_copies.errors else ""),
+                                     min=1, max=100) }}
+                <div class="form-text">От 1 до 100 экземпляров в фонде.</div>
+                {{ field_errors(form.total_copies) }}
+              </div>
+              <div class="col-12">
+                {{ form.description.label(class="form-label") }}
+                {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""),
+                                    rows=7, placeholder="Краткий рассказ о книге для карточки в каталоге") }}
+                {{ field_errors(form.description) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="form-card mb-4">
+            <h2 class="form-card-title"><i class="bi bi-image" aria-hidden="true"></i> Обложка</h2>
+            {{ form.cover_url.label(class="form-label") }}
+            {{ form.cover_url(class="form-control" + (" is-invalid" if form.cover_url.errors else ""),
+                              placeholder="https://…", data_cover_input="true") }}
+            <div class="form-text">Прямая ссылка на изображение. Если её нет, обложка будет нарисована автоматически.</div>
+            {{ field_errors(form.cover_url) }}
+            <div class="cover-preview" id="coverPreview">
+              <div class="cover-preview-empty">
+                <i class="bi bi-image" aria-hidden="true"></i>
+                <span>Предпросмотр обложки</span>
+              </div>
+              <img alt="Предпросмотр обложки">
+            </div>
+          </div>
+
+          <div class="form-card form-tips">
+            <h2 class="form-card-title"><i class="bi bi-lightbulb" aria-hidden="true"></i> Как работает фонд</h2>
+            <ul>
+              <li>Свободные экземпляры считаются автоматически: всего минус активные брони.</li>
+              <li>Если увеличить число экземпляров, они сразу перейдут к читателям из очереди.</li>
+              <li>Уменьшить фонд ниже числа броней нельзя — сначала книги должны вернуть.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-accent btn-lg" type="submit">
+          <i class="bi bi-check2" aria-hidden="true"></i>
+          {{ 'Добавить книгу' if mode == 'add' else 'Сохранить изменения' }}
+        </button>
+        <a class="btn btn-outline-ink btn-lg" href="{{ url_for('admin.books') }}">Отмена</a>
+        {% if book and mode == 'edit' %}
+          <a class="btn btn-link ms-lg-auto" href="{{ url_for('main.book_detail', book_id=book.id) }}" target="_blank" rel="noopener">
+            Открыть карточку <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% from "_macros.html" import cover %}
+<article class="book-card h-100">
+  <a class="book-card-cover" href="{{ url_for('main.book_detail', book_id=book.id) }}" tabindex="-1" aria-hidden="true">
+    {{ cover(book) }}
+    {% if not book.is_available %}
+      <span class="cover-ribbon">Очередь</span>
+    {% endif %}
+  </a>
+  <div class="book-card-body">
+    <div class="book-card-top">
+      <span class="genre-tag">{{ book.genre }}</span>
+      {% if book.year %}<span class="book-year">{{ book.year }}</span>{% endif %}
+    </div>
+    <h3 class="book-card-title">
+      <a href="{{ url_for('main.book_detail', book_id=book.id) }}" title="{{ book.title }}">{{ book.title }}</a>
+    </h3>
+    <p class="book-card-author">{{ book.author }}</p>
+    <div class="book-card-bottom">
+      {% if book.is_available %}
+        <span class="availability availability-yes">
+          <span class="availability-dot" aria-hidden="true"></span>В наличии: {{ book.available_copies }}
+        </span>
+      {% else %}
+        <span class="availability availability-no">
+          <span class="availability-dot" aria-hidden="true"></span>Занято{% if book.waiting_count %} · очередь {{ book.waiting_count }}{% endif %}
+        </span>
+      {% endif %}
+      <a class="card-link" href="{{ url_for('main.book_detail', book_id=book.id) }}"
+         aria-label="Подробнее о книге «{{ book.title }}»">
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
+    </div>
+  </div>
+</article>

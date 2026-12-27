@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover, pagination_nav with context %}
+
+{% block title %}Управление фондом{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-admin">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Каталог</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Админ-панель</li>
+      </ol>
+    </nav>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+      <div>
+        <span class="eyebrow"><i class="bi bi-sliders" aria-hidden="true"></i> Админ-панель библиотекаря</span>
+        <h1>Управление фондом</h1>
+        <p>Добавляйте книги, меняйте описание и количество экземпляров, удаляйте списанные издания.</p>
+      </div>
+      <a class="btn btn-accent btn-lg" href="{{ url_for('admin.add_book') }}">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Добавить книгу
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <div class="row g-3 admin-stats">
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <span class="stat-icon"><i class="bi bi-book-half" aria-hidden="true"></i></span>
+          <div class="stat-content">
+            <strong>{{ stats.books_total }}</strong>
+            <span>Книг в каталоге</span>
+            <small>Экземпляров: {{ stats.copies_total }}</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <span class="stat-icon icon-green"><i class="bi bi-bookmark-check" aria-hidden="true"></i></span>
+          <div class="stat-content">
+            <strong>{{ stats.reserved_total }}</strong>
+            <span>Активных броней</span>
+            <small>Свободно экземпляров: {{ stats.available_total }}</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <span class="stat-icon icon-warn"><i class="bi bi-people" aria-hidden="true"></i></span>
+          <div class="stat-content">
+            <strong>{{ stats.waiting_total }}</strong>
+            <span>В очереди</span>
+            <small>Просрочено: {{ stats.overdue_total }}</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <span class="stat-icon icon-ink"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+          <div class="stat-content">
+            <strong>{{ stats.users_total }}</strong>
+            <span>Пользователей</span>
+            <small>Читателей и библиотекарей</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-toolbar">
+      <div class="admin-toolbar-title">
+        <h2>Книги фонда</h2>
+        <span>Найдено: {{ pagination.total }}</span>
+      </div>
+      <form class="admin-search" method="get" action="{{ url_for('admin.books') }}" role="search">
+        <div class="input-icon-wrap">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <label class="visually-hidden" for="admin-q">Поиск по фонду</label>
+          <input id="admin-q" name="q" type="search" value="{{ q }}" class="form-control" placeholder="Найти книгу или автора…" autocomplete="off">
+        </div>
+        <button class="btn btn-ink" type="submit">Найти</button>
+        {% if q %}
+          <a class="btn btn-outline-ink" href="{{ url_for('admin.books') }}">Сбросить</a>
+        {% endif %}
+      </form>
+    </div>
+
+    {% if books %}
+      <div class="admin-table-card table-responsive">
+        <table class="table align-middle admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Книга</th>
+              <th scope="col">Жанр</th>
+              <th scope="col">Экземпляры</th>
+              <th scope="col">Брони / очередь</th>
+              <th scope="col" class="text-end">Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for book in books %}
+              {% set counts = loan_counts.get(book.id, {'reserved': 0, 'waiting': 0}) %}
+              <tr>
+                <td>
+                  <div class="admin-book">
+                    <a class="admin-book-cover" href="{{ url_for('main.book_detail', book_id=book.id) }}" tabindex="-1" aria-hidden="true">
+                      {{ cover(book) }}
+                    </a>
+                    <div>
+                      <a class="admin-book-title" href="{{ url_for('main.book_detail', book_id=book.id) }}">{{ book.title }}</a>
+                      <div class="admin-book-author">{{ book.author }}{% if book.year %} · {{ book.year }}{% endif %}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="genre-tag">{{ book.genre }}</span></td>
+                <td>
+                  <div class="copies-cell">
+                    <strong>{{ book.available_copies }} / {{ book.total_copies }}</strong>
+                    <small>свободно / всего</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="loan-counts">
+                    <span class="count-pill count-pill-reserved" title="Активные брони"><i class="bi bi-bookmark-fill" aria-hidden="true"></i> {{ counts['reserved'] }}</span>
+                    <span class="count-pill{{ ' count-pill-waiting' if counts['waiting'] }}" title="Очередь"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ counts['waiting'] }}</span>
+                  </div>
+                </td>
+                <td class="text-end">
+                  <div class="admin-actions justify-content-end">
+                    <a class="btn btn-sm btn-outline-ink" href="{{ url_for('admin.edit_book', book_id=book.id) }}"
+                       aria-label="Редактировать книгу «{{ book.title }}»">
+                      <i class="bi bi-pencil" aria-hidden="true"></i><span>Изменить</span>
+                    </a>
+                    <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal"
+                            data-bs-target="#deleteBook{{ book.id }}" aria-label="Удалить книгу «{{ book.title }}»">
+                      <i class="bi bi-trash3" aria-hidden="true"></i><span>Удалить</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {{ pagination_nav(pagination, 'admin.books', pagination_params) }}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-journal-x" aria-hidden="true"></i></div>
+        <h3>{% if q %}По запросу «{{ q }}» ничего нет{% else %}Фонд пока пуст{% endif %}</h3>
+        <p>{% if q %}Попробуйте изменить запрос или сбросить поиск.{% else %}Добавьте первую книгу вручную или загрузите снимок Open Library.{% endif %}</p>
+        {% if q %}
+          <a class="btn btn-ink" href="{{ url_for('admin.books') }}">Сбросить поиск</a>
+        {% else %}
+          <a class="btn btn-accent" href="{{ url_for('admin.add_book') }}">Добавить книгу</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{% for book in books %}
+  {% set counts = loan_counts.get(book.id, {'reserved': 0, 'waiting': 0}) %}
+  <div class="modal fade" id="deleteBook{{ book.id }}" tabindex="-1" aria-labelledby="deleteBookLabel{{ book.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content delete-modal">
+        <div class="modal-header border-0">
+          <h2 class="modal-title fs-5" id="deleteBookLabel{{ book.id }}">Удалить книгу из фонда?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">Книга <strong>«{{ book.title }}»</strong> и её история заявок будут удалены без возможности восстановления.</p>
+          {% if counts['reserved'] or counts['waiting'] %}
+            <div class="alert alert-warning mb-0 mt-3">
+              <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+              Сейчас есть действующие брони или очередь. Сервер отклонит удаление, пока заявки не будут закрыты.
+            </div>
+          {% endif %}
+        </div>
+        <div class="modal-footer border-0">
+          <button class="btn btn-outline-ink" type="button" data-bs-dismiss="modal">Отмена</button>
+          <form method="post" action="{{ url_for('admin.delete_book', book_id=book.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger" type="submit"><i class="bi bi-trash3" aria-hidden="true"></i> Удалить</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endfor %}
+{% endblock %}

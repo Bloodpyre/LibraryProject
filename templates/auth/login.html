@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field_errors %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-9 col-lg-7 col-xl-5">
+        <div class="auth-card">
+          <div class="auth-head">
+            <span class="auth-icon"><i class="bi bi-door-open" aria-hidden="true"></i></span>
+            <span class="eyebrow">Личный кабинет</span>
+            <h1>С возвращением</h1>
+            <p>Войдите, чтобы бронировать книги и управлять своими заявками.</p>
+          </div>
+
+          <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+              {{ form.login.label(class="form-label") }}
+              {{ form.login(class="form-control form-control-lg" + (" is-invalid" if form.login.errors else ""),
+                            placeholder="Например, reader", autocomplete="username", autofocus=true) }}
+              {{ field_errors(form.login) }}
+            </div>
+
+            <div class="mb-3">
+              {{ form.password.label(class="form-label") }}
+              {{ form.password(class="form-control form-control-lg" + (" is-invalid" if form.password.errors else ""),
+                               placeholder="Ваш пароль", autocomplete="current-password") }}
+              {{ field_errors(form.password) }}
+            </div>
+
+            <div class="form-check mb-4">
+              {{ form.remember(class="form-check-input") }}
+              {{ form.remember.label(class="form-check-label") }}
+            </div>
+
+            {{ form.submit(class="btn btn-accent btn-lg w-100") }}
+          </form>
+
+          <div class="auth-alt">
+            Нет аккаунта? <a href="{{ url_for('auth.register') }}">Зарегистрироваться</a>
+          </div>
+
+          <div class="demo-hint">
+            <span><i class="bi bi-info-circle" aria-hidden="true"></i> Демо-доступ для проверки</span>
+            <span><code>reader / reader12345</code></span>
+            <span><code>librarian / librarian12345</code></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

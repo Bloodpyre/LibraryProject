@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover with context %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Каталог</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Личный кабинет</li>
+      </ol>
+    </nav>
+
+    <div class="profile-head">
+      <div class="profile-avatar" aria-hidden="true">{{ current_user.login[:1]|upper }}</div>
+      <div class="profile-title">
+        <span class="eyebrow">Личный кабинет</span>
+        <h1>{{ current_user.login }}</h1>
+        <div class="profile-sub">
+          <span class="role-badge"><i class="bi bi-person-badge" aria-hidden="true"></i> {{ current_user.role_label }}</span>
+          <span>В библиотеке с {{ current_user.created_at|ru_date }}</span>
+        </div>
+      </div>
+      {% if current_user.is_librarian %}
+        <a class="btn btn-ink" href="{{ url_for('admin.books') }}">
+          <i class="bi bi-sliders" aria-hidden="true"></i> Управление фондом
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="profile-stats">
+      <div class="profile-stat">
+        <strong>{{ reserved_count }}</strong>
+        <span>активных броней</span>
+      </div>
+      <div class="profile-stat">
+        <strong>{{ waiting_count }}</strong>
+        <span>в очереди</span>
+      </div>
+      <div class="profile-stat{{ ' stat-danger' if overdue_count }}">
+        <strong>{{ overdue_count }}</strong>
+        <span>просрочено</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Мои книги</span>
+        <h2>Активные брони и очередь</h2>
+      </div>
+      <a class="link-arrow" href="{{ url_for('main.index') }}">Найти ещё книгу <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+
+    {% if active_loans %}
+      <div class="loan-list">
+        {% for loan in active_loans %}
+          <article class="loan-card{{ ' loan-card-overdue' if loan.is_overdue }}">
+            <a class="loan-cover" href="{{ url_for('main.book_detail', book_id=loan.book.id) }}" tabindex="-1" aria-hidden="true">
+              {{ cover(loan.book) }}
+            </a>
+            <div class="loan-main">
+              <div class="loan-head">
+                <span class="status-badge {{ loan.status_badge_class }}">{{ loan.status_label }}</span>
+                {% if loan.is_overdue %}
+                  <span class="status-badge status-overdue"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Просрочено</span>
+                {% endif %}
+              </div>
+              <h3 class="loan-title"><a href="{{ url_for('main.book_detail', book_id=loan.book.id) }}">{{ loan.book.title }}</a></h3>
+              <p class="loan-author">{{ loan.book.author }}</p>
+              <div class="loan-meta">
+                {% if loan.status == 'reserved' %}
+                  <span><i class="bi bi-calendar-check" aria-hidden="true"></i> Забронирована {{ loan.reserved_at|ru_date }}</span>
+                  <span><i class="bi bi-alarm" aria-hidden="true"></i> Вернуть до <strong>{{ loan.due_date|ru_date }}</strong></span>
+                {% else %}
+                  <span><i class="bi bi-people" aria-hidden="true"></i> Место в очереди: <strong>№ {{ positions.get(loan.id, '—') }}</strong></span>
+                  <span><i class="bi bi-clock-history" aria-hidden="true"></i> В очереди с {{ loan.created_at|ru_date }}</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="loan-actions">
+              {% if loan.status == 'reserved' %}
+                <form method="post" action="{{ url_for('main.return_book', loan_id=loan.id) }}"
+                      data-confirm="Отметить книгу «{{ loan.book.title }}» как возвращённую?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="{{ url_for('main.profile') }}">
+                  <button class="btn btn-accent w-100" type="submit">
+                    <i class="bi bi-arrow-return-left" aria-hidden="true"></i> Вернуть книгу
+                  </button>
+                </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('main.cancel_loan', loan_id=loan.id) }}"
+                    data-confirm="{% if loan.status == 'waiting' %}Покинуть очередь на книгу «{{ loan.book.title }}»?{% else %}Отменить бронь книги «{{ loan.book.title }}»?{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('main.profile') }}">
+                <button class="btn btn-outline-ink w-100" type="submit">
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                  {% if loan.status == 'waiting' %}Покинуть очередь{% else %}Отменить бронь{% endif %}
+                </button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-bookmark" aria-hidden="true"></i></div>
+        <h3>Активных броней пока нет</h3>
+        <p>Найдите книгу в каталоге и забронируйте экземпляр — она появится здесь вместе со сроком возврата или позицией в очереди.</p>
+        <a class="btn btn-accent" href="{{ url_for('main.index') }}">Перейти в каталог</a>
+      </div>
+    {% endif %}
+
+    <div class="section-heading history-heading">
+      <div>
+        <span class="eyebrow">Архив</span>
+        <h2>История заявок</h2>
+      </div>
+    </div>
+
+    {% if history %}
+      <div class="history-card table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Книга</th>
+              <th scope="col">Статус</th>
+              <th scope="col">Оформлена</th>
+              <th scope="col">Закрыта</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in history %}
+              <tr>
+                <td>
+                  <a class="history-book-title" href="{{ url_for('main.book_detail', book_id=loan.book.id) }}">{{ loan.book.title }}</a>
+                  <span class="history-book-author">{{ loan.book.author }}</span>
+                </td>
+                <td><span class="status-badge {{ loan.status_badge_class }}">{{ loan.status_label }}</span></td>
+                <td>{{ loan.created_at|ru_date }}</td>
+                <td>{{ (loan.returned_at or loan.updated_at)|ru_date }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="history-empty">
+        <i class="bi bi-clock-history" aria-hidden="true"></i>
+        <span>Здесь появятся возвращённые и отменённые заявки.</span>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

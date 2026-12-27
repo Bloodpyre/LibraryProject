@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination_nav with context %}
+
+{% block title %}Поиск книг{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Каталог</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Поиск</li>
+      </ol>
+    </nav>
+    <span class="eyebrow">Каталог библиотеки</span>
+    <h1>{% if q %}Результаты поиска{% else %}Поиск книг{% endif %}</h1>
+    <p>Ищите по названию, автору или жанру. Можно вводить несколько слов — например, «Tolkien hobbit».</p>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <form class="filter-panel" action="{{ url_for('main.search') }}" method="get" role="search">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-5">
+          <label class="form-label" for="search-q">Что ищем?</label>
+          <div class="input-icon-wrap">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="search-q" name="q" type="search" value="{{ q }}" class="form-control"
+                   placeholder="Название, автор или жанр" autocomplete="off">
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label" for="search-genre">Жанр</label>
+          <select id="search-genre" name="genre" class="form-select">
+            <option value="">Все жанры</option>
+            {% for item in genres %}
+              <option value="{{ item }}"{{ ' selected' if item == genre }}>{{ item }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-6 col-lg-2">
+          <label class="form-label" for="search-sort">Сортировка</label>
+          <select id="search-sort" name="sort" class="form-select">
+            {% for value, label in sort_options %}
+              <option value="{{ value }}"{{ ' selected' if value == sort }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-lg-2 d-grid">
+          <button class="btn btn-ink" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i> Искать</button>
+        </div>
+      </div>
+      <div class="filter-bottom">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="available" value="1" id="available"{{ ' checked' if available }}>
+          <label class="form-check-label" for="available">Только доступные сейчас</label>
+        </div>
+        {% if q or genre or available %}
+          <a class="filter-reset" href="{{ url_for('main.search') }}"><i class="bi bi-x-circle" aria-hidden="true"></i> Сбросить фильтры</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <div class="results-bar">
+      <div>
+        <strong>Найдено книг: {{ pagination.total }}</strong>
+        {% if q %}<span> по запросу «{{ q }}»</span>{% endif %}
+        {% if genre %}<span> · жанр «{{ genre }}»</span>{% endif %}
+      </div>
+      {% if pagination.pages > 1 %}
+        <div class="results-page">Страница {{ pagination.page }} из {{ pagination.pages }}</div>
+      {% endif %}
+    </div>
+
+    {% if books %}
+      <div class="row g-4">
+        {% for book in books %}
+          <div class="col-sm-6 col-lg-3">
+            {% include "_book_card.html" %}
+          </div>
+        {% endfor %}
+      </div>
+      {{ pagination_nav(pagination, 'main.search', pagination_params) }}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-search" aria-hidden="true"></i></div>
+        <h3>Ничего не найдено</h3>
+        <p>
+          {% if q %}По запросу «{{ q }}» книг нет. {% endif %}
+          Попробуйте изменить формулировку, выбрать другой жанр или снять фильтр доступности.
+        </p>
+        <a class="btn btn-ink" href="{{ url_for('main.search') }}">Показать весь каталог</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
